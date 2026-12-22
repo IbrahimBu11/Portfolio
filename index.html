@@ -1,13 +1,20 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ibrahim Butt Portfolio</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
-
+<html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name="description" content="Explore Ibrahim Butt’s Unity portfolio, from multiplayer combat and server networking to mobile games. Browse gameplay, screenshots and project details."><title>Ibrahim Butt — Unity Game Developer</title><link rel=stylesheet href="style.css"><script defer src="projects.js"></script><script defer src="app.js"></script><script defer src="three.js"></script><script>if(location.protocol==='file:')document.write('<script src="offline.js"><\/script>')</script><script defer src="street.js"></script></head>
+<body>
+<header><a class=brand href="#tour" aria-label="Ibrahim Butt home"><svg viewBox="0 0 66 42" width="58" fill="currentColor"><path d="M11 2H22L12 40H1ZM26 2H57L63 9L61 17L54 21L58 26L56 34L48 40H16L22 17H43L41 25H30L28 31H44L46 25H41L43 17H50L52 11H24Z"/><path fill="#ff343a" d="M59 32H66L64 40H57Z"/></svg></a>
+<nav><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a><a class=cv href="CV.pdf" target=_blank>Résumé <span>↗</span></a></nav></header>
+<main>
+<div id=tour><section id=home><canvas id=world aria-label="3D project street"></canvas>
+<div id=scene></div>
+<div class=intro><div class=label><i></i> Unity Game Developer</div>
+<h1>Ibrahim<br>Butt<b>.</b></h1>
+<p>I build multiplayer games, combat systems and interactive worlds in Unity.</p>
+<div class=actions><button class=primary id=walk>Walk the street <span>↓</span></button><button id=watch><em></em> Watch gameplay</button></div></div>
+<div id=stop hidden><div class=label><i></i><strong id=number></strong></div><h2 id=game></h2><p id=genre></p><button class=primary id=details>Explore project <span>↗</span></button></div>
+<a id=skip href="#work">Skip to grid ↓</a><div class=slider><div><small id=count></small><button id=feature></button></div><button aria-label="Previous scene" id=back>←</button><button aria-label="Next scene" id=next>→</button></div>
+</section></div>
+<section id=work><div class=row><h2>Selected work<b>.</b></h2><div class=filters><button class=active>All</button><button>Multiplayer</button><button>Mobile</button><button>Web</button></div></div><div id=grid></div></section>
+<section id=about><h2>About me<b>.</b></h2><div><p>I'm Ibrahim Butt, a Unity and C# developer. I work on both sides of a multiplayer game, from the way a hit feels on screen to how the server decides whether it landed.</p><p>On NanoCry I worked on lag compensation and matchmaking for battles with over 30 players. For Sacred Tails I connected turn-based combat to live lobbies and tournaments. My mobile work ranges from fighting games to Daleela, a learning app for young children.</p><a class=primary href="CV.pdf" download="Ibrahim_Butt_CV.pdf">Download résumé ↓</a></div></section>
+<footer id=contact><h2>Get in touch<b>.</b></h2><a href="mailto:ibrahim.alibu11work@gmail.com">ibrahim.alibu11work@gmail.com ↗</a><nav><a href="https://github.com/IbrahimBu11">GitHub ↗</a><a href="https://www.linkedin.com/in/ibrahim-butt321123/">LinkedIn ↗</a><a href="#tour">Back to top ↑</a></nav></footer>
+</main>
+<dialog aria-labelledby=title><div class=row><h2 id=title></h2><button id=exit aria-label=Close>×</button></div><div id=media></div><div id=thumbs></div><p id=summary></p><div id=links></div></dialog></body></html>
