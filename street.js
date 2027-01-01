@@ -2,13 +2,36 @@ const tour=$('tour'),home=$('home'),intro=document.querySelector('.intro')
 let calm=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
 let current=0,progress=0,draw,dirty=true
+let flight
 function go(n){
- if(n>7||calm)return $('work').scrollIntoView()
- scrollTo({top:n<0?0:(n+0.86)*(tour.offsetHeight-home.offsetHeight)/8,behavior:'smooth'})
+ if(flight||modal.open)return
+ const from=progress,to=n===8?1:n+1,jump=Math.abs(to-from)>1
+ if(from===to)return
+ if(calm||!draw){progress=to;sync();draw?.();return}
+ flight={from,to,jump,start:performance.now(),duration:jump?560:from&&to?1450:960}
+ home.classList.add('moving')
+ dirty=true;draw()
 }
+function advance(time){
+ if(!flight)return progress
+ const {from,to,jump,start,duration}=flight,t=clamp((time-start)/duration)
+ if(t>=.5&&progress!==to){progress=to;sync()}
+ if(jump)$('veil').style.opacity=String(Math.sin(Math.PI*t)**2)
+ if(t>=1){flight=null;home.classList.remove('moving');$('veil').style.opacity='0'}
+ else dirty=true
+ return jump?progress:from+(to-from)*t*t*t*(10+t*(-15+6*t))
+}
+$('leave').onclick=()=>go(-1)
+addEventListener('keydown',e=>{
+ if(e.repeat||modal.open||scrollY>40)return
+ if(e.key==='ArrowRight')go(progress)
+ if(progress&&e.key==='ArrowLeft')$('back').click()
+ if(progress&&e.key==='Escape')go(-1)
+})
+
 $('walk').onclick=()=>go(0)
 $('next').onclick=()=>go(progress<.55?0:current+1)
-$('back').onclick=()=>go(progress<.55?7:current-1)
+$('back').onclick=()=>go(current?current-1:7)
 $('watch').onclick=()=>openProject(0,'video')
 $('feature').onclick=$('details').onclick=()=>openProject(current,covers[current])
 const route=document.createElement('div')
@@ -19,17 +42,14 @@ const stops=projects.slice(0,8).map((project,i)=>{
  const button=document.createElement('button')
  button.title=project.title
  button.setAttribute('aria-label',project.title)
- button.textContent='0'+(i+1)
+ button.type='button'
  button.onclick=()=>go(i)
  route.append(button)
  return button
 })
-home.append(route)
+$('back').after(route)
 let shown=-2
 function sync(){
- const raw=Math.max(0,scrollY)/Math.max(1,tour.offsetHeight-home.offsetHeight)*8
- const n=Math.min(7,Math.floor(raw)),part=raw-n
- progress=calm?0:n+smooth(part/.72)
  const start=progress<.5
  current=Math.max(0,Math.round(progress)-1)
  const selected=start?-1:current
@@ -38,6 +58,7 @@ function sync(){
   stops.forEach((button,i)=>button.setAttribute('aria-current',String(i===selected)))
  }
  const p=projects[current]
+ document.body.classList.toggle('playing',!start)
  intro.hidden=!start
  intro.style.opacity=1-smooth(progress*2)
  $('stop').hidden=start
@@ -50,7 +71,7 @@ function sync(){
  if(!draw)$('scene').style.backgroundImage='url('+covers[current]+'.webp)'
  dirty=true
 }
-addEventListener('scroll',sync,{passive:true})
+addEventListener('scroll',()=>{if(scrollY<tour.offsetHeight){dirty=true;draw?.()}},{passive:true})
 addEventListener('resize',sync)
 sync()
 function buildStreet(T){
@@ -473,8 +494,21 @@ function buildStreet(T){
   ray.setFromCamera({x:e.clientX/rect.width*2-1,y:1-(e.clientY-rect.top)/rect.height*2},cam)
   return ray.intersectObjects(panels,false)[0]?.object
  }
- canvas.onclick=e=>{const id=hit(e)?.userData.id;if(id!=null)openProject(id,covers[id])}
- canvas.onpointermove=e=>canvas.style.cursor=hit(e)?'pointer':''
+ let down
+ canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]}
+ canvas.onpointercancel=()=>down=null
+ canvas.onpointerup=e=>{
+  if(!down||flight||e.button!==0)return
+  const dx=e.clientX-down[0],dy=e.clientY-down[1];down=null
+  if(Math.abs(dy)>35)return
+  if(Math.abs(dx)>48){if(dx>0&&progress)$('back').click();else go(progress);return}
+  const id=hit(e)?.userData.id
+  if(progress&&id===current)openProject(id,covers[id])
+  else if(!progress)go(0)
+  else if(id!=null)go(id)
+  else if(e.clientX<innerWidth*.28)$('back').click()
+  else go(progress)
+ }
  let quality=1,slow=0,fast=0
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
@@ -507,15 +541,14 @@ function buildStreet(T){
    if(fast>=150&&quality<1){quality=Math.min(1,quality+.15);fast=0;resize()}
   }
   previousMoving=moving;last=time;dirty=false
-  travel+=Math.abs(progress-travel)>1?progress-travel:.27*(progress-travel)
-  if(Math.abs(progress-travel)>.003)dirty=true;else travel=progress
+  travel=advance(time)
   const small=canvas.clientWidth<=900,far=small?Math.max(8,6.9/cam.aspect):Math.max(7.35,11.4/cam.aspect)
   const i=Math.min(7,Math.floor(travel)),u=travel-i,s=i%2?-1:1
   const heading=small?Math.atan2(3.96,far):.29
   const a=i?-s*heading:(small?Math.atan2(3.96,far+2):.06)
-  const yaw=a+(s*heading-a)*u
+  const yaw=a+(s*heading-a)*u*u*(3-2*u)
   const z=far-22*(travel-1)-(i===0?(1-u)*(22-(small?2:3.4)):0)
-  cam.position.set(-s*Math.sin(u*Math.PI)*1.17,1.68,z)
+  cam.position.set(-s*Math.sin(u*Math.PI)*.46,1.68+.045*Math.sin(u*Math.PI)**2,z)
   const pitch=small?-.14:.035
   cam.rotation.set(pitch,-yaw,0,'YXZ')
   mist.position.z=z-21;sky.position.set(0,20,z-51)
@@ -555,7 +588,7 @@ function buildStreet(T){
  document.addEventListener('visibilitychange',invalidate)
  modal.addEventListener('close',invalidate)
  wake()
- return true
+ return wake
 }
 document.fonts.ready.then(()=>{
  try{draw=buildStreet(THREE)}catch(error){console.warn(error);$('world').hidden=true;sync()}
