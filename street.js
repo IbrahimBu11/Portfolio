@@ -56,10 +56,10 @@ sync()
 function buildStreet(T){
  const compact=matchMedia('(max-width: 850px), (pointer: coarse)').matches
  const canvas=$('world'),r=new T.WebGLRenderer({canvas,antialias:!compact && screen.width*screen.height*devicePixelRatio**2<3000000,powerPreference:'default'})
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.08,54)
- const fog=0x243849
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.08,105)
+ const fog=0x625c68
  scene.background=new T.Color(fog)
- scene.fog=new T.FogExp2(fog,.034)
+ scene.fog=new T.FogExp2(fog,.047)
  const loader=new T.TextureLoader(),cube=new T.BoxGeometry(),plane=new T.PlaneGeometry()
  let seed=145
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -117,6 +117,17 @@ function buildStreet(T){
   const grad=c.createLinearGradient(0,0,0,512)
   grad.addColorStop(0,'#030914');grad.addColorStop(.8,'#314964');grad.addColorStop(1,'#586781')
   c.fillStyle=grad;c.fillRect(0,0,768,512)
+  const cloud=document.createElement('canvas'),ctx=cloud.getContext('2d')
+  for(let n=8;n<=256;n*=2){
+   cloud.width=n;cloud.height=n
+   for(let i=0;i<n*n;i++){
+    const v=rand()*255
+    ctx.fillStyle='rgb('+v+','+v+','+v+')';ctx.fillRect(i%n,i/n|0,1,1)
+   }
+   c.globalAlpha=.27*Math.pow(8/n,.54)
+   c.drawImage(cloud,0,0,768,512)
+  }
+  c.globalAlpha=1
   for(let i=0;i<36;i++){
    let x=i*23,w=16+rand()*39,h=20+rand()*167
    c.fillStyle=i%2?'#263952':'#1e3247';c.fillRect(x,512-h,w,h)
@@ -125,12 +136,14 @@ function buildStreet(T){
    }
    if(i%4===0){c.fillStyle='#182b3e';c.fillRect(x+8,482-h,1,32);c.fillStyle='#ff505a';c.fillRect(x+7,480-h,3,3)}
   }
-  const fogLayer=c.createLinearGradient(0,280,0,478)
-  fogLayer.addColorStop(0,'#24384930');fogLayer.addColorStop(.6,'#243849aa');fogLayer.addColorStop(1,'#243849')
+  const fogLayer=c.createLinearGradient(0,235,0,388)
+  fogLayer.addColorStop(0,'#625c6830');fogLayer.addColorStop(.6,'#625c68aa');fogLayer.addColorStop(1,'#625c68')
   c.fillStyle=fogLayer;c.fillRect(0,0,768,512)
 
  })
- const sky=put(scene,plane,new T.MeshBasicMaterial({map:skyline,fog:false}),0,20,0,104,52)
+ const mist=glow(scene,0,2,0,0xffc198,23,12)
+ mist.material.opacity=.44
+ const sky=put(scene,plane,new T.MeshBasicMaterial({map:skyline,fog:false}),0,20,0,205,64)
  
 
  function wire(a,b,depth){
@@ -139,72 +152,104 @@ function buildStreet(T){
   scene.add(new T.Mesh(new T.TubeGeometry(line,10,.021,3),dark))
  }
  const drum=new T.CylinderGeometry(.41,.41,1,14)
+ const tin=basic(0xffffff,paint(512,512,c=>{
+  for(let x=0;x<512;x++){
+   const a=35+Math.cos(x*.393)*9+rand()*7
+   c.fillStyle='rgb('+a+','+(a+7)+','+(a+13)+')';c.fillRect(x,0,1,512)
+  }
+  for(let i=0;i<2000;i++){c.fillStyle=rand()<.5?'#140e0a26':'#ac70561a';c.fillRect(rand()*512,rand()*512,rand()*5,rand()*85)}
+  for(let y of [12,252,499])for(let x=6;x<512;x+=32){c.fillStyle='#101519';c.fillRect(x,y,3,4)}
+ }))
+ const wood=new T.MeshLambertMaterial({color:0x473532})
+ const amber=basic(0xffbc6c),bulb=basic(0xfff1bf)
+ const globe=new T.SphereGeometry(.065,7,5)
+ const flares=[]
+ function bulbAt(x,y,z){
+  put(scene,globe,bulb,x,y,z,1,1)
+  flares.push(glow(scene,x,y-.04,z+.08,0xffc78a,2.3))
+ }
+ const signs=['ARCADE','VIDEO CLUB','CARD ROOM','STUDIO','GAME LAB','PLAY HOUSE','WORKSHOP','AFTER HOURS']
  for(let j=-1;j<=8;j++){
   const z=-j*22,s=j%2?-1:1
   for(const side of [-1,1]){
-   for(let k=0;k<2;k++){
-    const h=7+rand()*10,at=z+k*11-5
-    block(rand()<.6?brick:cement,side*11,h/2,at,7,h,10.95)
-    block(windows,side*(16+rand()*7),13,at,9,22+rand()*22,10)
-    for(let y=4.4;y<h;y+=3.2){
-     block(steel,side*7.42,y-.18,at,.38,.2,11)
-     for(let q=-4;q<=4;q+=2){
-      block(dark,side*7.46,y+1.1,at+q,.14,1.94,1.36)
-      if(rand()<.35)block(rand()<.5?warm:ice,side*7.37,y+1.2,at+q,.04,1.5,1.08)
-      block(steel,side*7.31,y+1.2,at+q,.09,1.66,.07)
-     }
+   for(let k=0;k<4;k++){
+    const at=z+5.5*k-8.25,h=3.45+rand()*1.1+(rand()>.4?2.6:0),x=5.35+rand()*.65
+    block(k%2?brick:cement,side*(x+2),h/2,at,4,h,5.53)
+    block(tin,side*(x+1.5),h+.06,at,5.6,.14,5.8).rotation.z=side*.074
+    block(dark,side*(x-.38),3,at,1.5,.095,5.5).rotation.z=side*.2
+    block(wood,side*(x-.99),1.38,at-2.39,.12,2.8,.12)
+    block(tin,side*(x-.07),1.4,at-1.22,.16,2.8,2.85)
+    for(let y=1.7;y<h-.75;y+=2.8){
+     const zz=at+(y>3?-.55:1.34),lit=rand()>.32
+     block(wood,side*(x-.13),y,zz,.3,1.68,2.02)
+     block(lit?amber:dark,side*(x-.3),y,zz,.05,1.37,1.78)
+     for(let a=-.6;a<=.61;a+=.3)block(dark,side*(x-.37),y,zz+a,.08,1.5,.045)
+     block(dark,side*(x-.36),y+.19,zz,.08,.06,1.92)
+     block(steel,side*(x-.27),y-.8,zz,.65,.1,2.2)
     }
-    block(rust,side*7.38,1.85,at,.3,3.7,6)
-    for(let l=0;l<22;l++)block(steel,side*7.19,.18+l*.16,at,.09,.045,6)
-    for(let q=0;q<3;q++)block(steel,side*7.12,h/2,at+3.4+q*.34,.24,h,.24)
+    if(h>5)block(tin,side*(x-.02),4.6,at+1.86,.14,3,1.68)
+    if(k===1)put(scene,drum,steel,side*(x+1),h+.98,at,2.45,1.75,2.45)
+    if(k%2)block(windows,side*(14+rand()*10),5,at,6,9+rand()*12,6)
+    for(let a=0;a<3;a++)block(a===0?wood:rust,side*(x-.61),.33+a*.65,at+2,.72,.64,.72).rotation.y=rand()*.28
    }
-   block(cement,side*6.46,.05,z,2.3,.24,22)
-   block(steel,side*5.18,3.62,z+6,.16,7.24,.16)
-   block(steel,side*4.36,6.25,z+6,1.8,.1,.13)
-   block(ice,side*3.58,6.17,z+6,.69,.1,.28)
-   glow(scene,side*3.58,6.1,z+6,0x92cbff,3.5)
-   for(let k=0;k<3;k++)wire(new T.Vector3(side*5.16,7-k*.22,z+6),new T.Vector3(side*5.16,7-k*.22,z-16),1.9+k*.3)
+   block(cement,side*5.48,.016,z,2.5,.16,22)
+   block(wood,side*4.98,3.6,z+4,.17,7.2,.17)
+   for(let y of [5.7,6.65])block(wood,side*4.98,y,z+4,1.72,.11,.14)
+   for(let k=0;k<5;k++){
+    const x=side*(4.3+.32*k)
+    wire(new T.Vector3(x,6.75,z+4),new T.Vector3(x,6.75,z-18),2.3+rand()*3)
+   }
   }
-  for(let k=0;k<3;k++)wire(new T.Vector3(-7.4,8+k*.24,z+3+k*.26),new T.Vector3(7.4,9,z+5),2.3+k*.4)
+  for(let k=0;k<3;k++)wire(new T.Vector3(-4.98,6.7,z+4),new T.Vector3(4.98,5.85,z+4-k*1.5),1+k*.68)
+  for(let offset of [5.3,-4]){
+   const a=new T.Vector3(-5.6,5.45,z+offset-2),b=new T.Vector3(5.6,5.8,z+offset)
+   wire(a,b,2.42)
+   for(let k=1;k<10;k++){
+    const t=k/10,p=a.clone().lerp(b,t)
+    p.y-=4.84*t*(1-t)
+    block(dark,p.x,p.y-.075,p.z,.057,.15,.057)
+    bulbAt(p.x,p.y-.18,p.z)
+   }
+  }
   if(j<0||j>7)continue
-  const g=new T.Group();g.position.set(s*4.65,3.43,z);g.rotation.y=-s*.69;scene.add(g)
-  // Freestanding LED cabinet with a vented service base and brushed edge trim.
-  box(g,graphite,0,-.68,-.26,6.86,5.49,.52)
-  box(g,steel,0,-2.7,-.018,6.72,1.33,.1)
-  box(g,titanium,0,-3.24,.02,6.98,.28,.34)
-  box(g,dark,0,-3.4,.04,7.06,.11,.42)
-  for(let k=0;k<12;k++)box(g,graphite,0,-2.24-k*.066,.06,6.6,.037,.085)
-  for(const x of [-3.34,-1.24,1.24,3.34])box(g,titanium,x,-2.64,.095,.08,1.02,.095)
-  box(g,dark,0,0,.02,6.71,3.99,.08)
-  box(g,red,0,-2.04,.095,6.69,.033,.04)
-  box(g,screenEdge,0,1.99,.09,6.64,.019,.018)
-  box(g,steel,0,2.09,-.03,6.98,.14,.83)
-  for(let k=0;k<3;k++)box(g,k?red:ice,2.92+k*.1,-3.17,.206,.056,.026,.02)
-  const badge=paint(512,128,c=>{
-   c.fillStyle='#0b131f';c.fillRect(0,0,512,128)
-   c.fillStyle='#f02d40';c.fillRect(0,0,11,128)
-   c.fillStyle='#d8eaf7';c.font='bold 50px monospace';c.fillText('PROJECT  /  0'+(j+1),43,82)
-  })
-  put(g,plane,basic(0xffffff,badge),0,-2.61,.128,2.18,.545)
-
-  for(const side of [-1,1]){
-   box(g,titanium,side*3.38,-.5,.04,.08,5.06,.12)
-   box(g,red,side*3.29,0,.089,.027,4.05,.022)
-   glow(g,side*3.29,-1.98,.16,0xff1a34,1.06)
-   box(g,ice,side*1.73,2,.32,2.98,.055,.06)
-   glow(g,side*1.73,1.99,.35,0x93caff,3.6,.4)
+  const g=new T.Group();g.position.set(s*3.96,2.38,z);g.rotation.y=-s*.88;scene.add(g)
+  g.scale.setScalar(.8)
+  box(g,brick,0,-.14,-1.5,7.5,5.65,2.9)
+  box(g,tin,0,-2.36,.01,7.3,1.18,.12)
+  box(g,dark,0,0,.01,6.8,3.94,.11)
+  for(const x of [-3.55,3.55]){
+   box(g,wood,x,-.05,.21,.26,5.9,.3)
+   box(g,amber,x*.942,0,.14,.036,3.8,.06)
   }
+  box(g,wood,0,-1.99,.17,7.56,.18,.5)
+  box(g,rust,0,2.14,.5,7.82,.15,1.64).rotation.x=.13
+  for(let k=-17;k<=17;k++)box(g,dark,k*.22,2.22,.5,.05,.044,1.66).rotation.x=.13
+  box(g,bulb,0,2.01,1.09,6.3,.055,.05)
+  if(j%3===1){
+   for(let n=-7;n<=7;n++)box(g,n%2?rust:steel,n*.48,1.97,1.25,.48,.32,.13)
+  }else if(j%3===2){
+   for(const x of [-3,3])box(g,amber,x,2.96,.35,.08,1.13,.08)
+  }
+  const sign=paint(768,128,c=>{
+   c.fillStyle='#211d21';c.fillRect(0,0,768,128)
+   c.strokeStyle=c.fillStyle=j%2?'#7aeae3':'#ff643c'
+   c.lineWidth=5;c.strokeRect(6,6,756,116)
+   c.shadowColor=c.fillStyle;c.shadowBlur=14;c.textAlign='center';c.font='92px Anton, Impact'
+   c.fillText(signs[j]+'   /   0'+(j+1),384,104,694)
+  })
+  put(g,plane,basic(0xffffff,sign),0,2.92,.25,6.48,1.08)
+  glow(g,0,2.92,.32,j%2?0x3ca5b0:0xff491d,7,2)
   const panel=put(g,plane,basic(0xffffff,texture(covers[j]+'.webp')),0,0,.084,6.46,3.64)
   panel.userData.id=j;panels.push(panel)
   const caption=paint(1024,576,c=>{
    const grad=c.createLinearGradient(0,290,0,576);grad.addColorStop(0,'transparent');grad.addColorStop(1,'#03060bf7')
    c.fillStyle=grad;c.fillRect(0,0,1024,576)
-   c.fillStyle='#ff303b';c.fillRect(42,439,10,96)
-   c.fillStyle='white';c.font='86px Anton, Impact';c.fillText(projects[j].title.toUpperCase(),76,525,905)
+   c.fillStyle='#ff303b';c.fillRect(j%2?340:42,439,10,96)
+   c.fillStyle='white';c.font='86px Anton, Impact';c.fillText(projects[j].title.toUpperCase(),j%2?374:76,525,610)
   })
   const mat=basic(0xffffff,caption);mat.transparent=true
   put(g,plane,mat,0,0,.101,6.46,3.64)
-  const bx=s*5.03,bz=z+3.65
+  const bx=s*3.78,bz=z+3.94
   put(scene,drum,rust,bx,.55,bz,1,1.1,1)
   for(const y of [.14,.78,1.09])put(scene,drum,steel,bx,y,bz,1.04,.06,1.04)
   const fire=new T.Group();scene.add(fire);fire.position.set(bx,1.11,bz)
@@ -238,18 +283,23 @@ function buildStreet(T){
    sparks.rotation.y=t*.00038
   }
   fires.push(fire)
+  const aura=glow(fire,0,.55,.19,0xff8738,4.4)
+  aura.material.opacity=.42
+  const shadow=new T.MeshBasicMaterial({map:halo,color:0x080609,transparent:true,depthWrite:false})
+  const base=put(scene,plane,shadow,bx,.012,bz,3.1,2.6)
+  base.rotation.x=-Math.PI/2
   for(let k=0;k<6;k++){
-   const x=-s*4.82,zz=z-1.8*k
+   const x=-s*4.1,zz=z-1.8*k
    put(scene,drum,graphite,x,.48,zz,.28,.96,.28)
    put(scene,drum,titanium,x,.94,zz,.29,.09,.29)
    put(scene,drum,ice,x,.82,zz,.29,.06,.29)
   }
  }
- for(let k=0;k<3;k++)lamps.push([light(0xff500c,28,7,0,0,0),light(0x9fcfff,59,12,0,0,0),light(0xff1628,22,6,0,0,0)])
+ for(let k=0;k<3;k++)lamps.push([light(0xff500c,28,7,0,0,0),light(0xffb571,98,12,0,0,0),light(0xff9b69,21,6,0,0,0)])
  // Combine static meshes by material and street section. Distant sections
  // can be skipped in both camera passes without changing the nearby geometry.
  scene.updateMatrixWorld(true)
- const groups=new Map()
+ const batches=[],groups=new Map()
  scene.traverse(mesh=>{
   if(!mesh.isMesh||mesh.geometry===plane||mesh.parent.userData.fire)return
   const key=mesh.material.uuid+':'+Math.round(mesh.matrixWorld.elements[14]/55)
@@ -269,7 +319,10 @@ function buildStreet(T){
   const merged=new T.BufferGeometry()
   for(const name in attributes)merged.setAttribute(name,new T.Float32BufferAttribute(attributes[name],name==='uv'?2:3))
   merged.setIndex(indices)
-  scene.add(new T.Mesh(merged,items[0].material))
+  const batch=new T.Mesh(merged,items[0].material)
+  merged.computeBoundingBox()
+  batches.push(batch)
+  scene.add(batch)
  }
  const asphalt=texture('asphalt_02.jpg')
  asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping
@@ -280,15 +333,16 @@ function buildStreet(T){
   fragmentShader:`varying vec3 pos;uniform sampler2D reflection,road;uniform vec2 size;
   void main(){
    vec2 uv=gl_FragCoord.xy/size;
-   float grain=texture2D(road,pos.xz*.22).r;
+   float grain=texture2D(road,pos.xz*.145).r;
    float puddle=texture2D(road,pos.xz*.049).r;
    vec2 p=vec2(uv.x,1.-uv.y)+vec2(grain-.12,puddle+grain-.24)*vec2(.044,.16);
    vec3 col=texture2D(reflection,p).rgb;
    col+=texture2D(reflection,p+vec2(.003,.009)).rgb+texture2D(reflection,p-vec2(.003,.009)).rgb;
    float depth=length(cameraPosition-pos);
    float edge=(1.-smoothstep(.03,.06,abs(abs(pos.x)-4.82)))*smoothstep(.05,.16,grain);
-   col+=edge*vec3(.62,.38,.12);
-   gl_FragColor=vec4(mix(col*(.055+.12*smoothstep(.03,.22,puddle))+vec3(.12,.18,.28)*grain,vec3(.034,.064,.13),smoothstep(8.,42.,depth)),1.);
+   float heat=exp(-.46*pow(abs(abs(pos.x)-3.78),2.0)-.085*pow(abs(mod(pos.z+7.06,22.)-11.),2.0));
+   col+=vec3(1.,.32,.075)*heat*(.45+grain*3.); 
+   gl_FragColor=vec4(mix(col*(.048+.19*smoothstep(.03,.22,puddle))+vec3(.12,.18,.28)*grain,vec3(.124,.109,.14),smoothstep(9.,40.,depth)),1.);
    #include <colorspace_fragment>
   }`
  })
@@ -337,14 +391,14 @@ function buildStreet(T){
   if(Math.abs(progress-travel)>.003)dirty=true;else travel=progress
   const small=canvas.clientWidth<=900,far=small?Math.max(8,6.9/cam.aspect):Math.max(7.35,11.4/cam.aspect)
   const i=Math.min(7,Math.floor(travel)),u=travel-i,s=i%2?-1:1
-  const heading=small?Math.atan2(4.65,far):.29
-  const a=i?-s*heading:(small?Math.atan2(4.65,far+2):.06)
+  const heading=small?Math.atan2(3.96,far):.29
+  const a=i?-s*heading:(small?Math.atan2(3.96,far+2):.06)
   const yaw=a+(s*heading-a)*u
-  const z=far-22*(travel-1)-(i===0?(1-u)*(22-(small?2:4.6)):0)
+  const z=far-22*(travel-1)-(i===0?(1-u)*(22-(small?2:3.4)):0)
   cam.position.set(-s*Math.sin(u*Math.PI)*1.17,1.68,z)
-  const pitch=small?-.14:.088
+  const pitch=small?-.14:.035
   cam.rotation.set(pitch,-yaw,0,'YXZ')
-  sky.position.set(0,23,z-51)
+  mist.position.z=z-21;sky.position.set(0,20,z-51)
   for(let k=0;k<8;k++){
    const fire=fires[k],d=Math.abs(z-fire.position.z)
    fire.visible=d<32
@@ -352,11 +406,16 @@ function buildStreet(T){
    fire.scale.y=.93+.11*Math.sin(time*.012+k)+.08*Math.cos(time*.033)
    if(k>=Math.min(6,Math.max(1,current))-1&&k<=Math.min(6,Math.max(1,current))+1){
     const [flame,lamp,neon]=lamps[k-Math.min(6,Math.max(1,current))+1]
-    flame.position.copy(fire.position);flame.intensity=32*fire.scale.y
+    flame.position.copy(fire.position);flame.intensity=43*fire.scale.y
     lamp.position.set(k%2?3.6:-3.6,5.9,6-22*k)
     neon.position.set(k%2?-4:4,1.55,1-22*k)
    }
   }
+  for(const batch of batches){
+   const bounds=batch.geometry.boundingBox
+   batch.visible=bounds.max.z>z-48 && bounds.min.z<z+4
+  }
+  for(const sprite of flares)sprite.visible=Math.abs(sprite.position.z-z)<26
   if(moving){
   ground.visible=false;cam.position.y*=-1;cam.rotation.x=-pitch
   r.setRenderTarget(mirror);r.render(scene,cam)
