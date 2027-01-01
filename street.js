@@ -110,9 +110,9 @@ function buildStreet(T){
   }
  }))
  const panels=[],fires=[],lamps=[]
- const titanium=steel
+
  const graphite=dark
- const screenEdge=ice
+
  const skyline=paint(768,512,c=>{
   const grad=c.createLinearGradient(0,0,0,512)
   grad.addColorStop(0,'#030914');grad.addColorStop(.8,'#314964');grad.addColorStop(1,'#586781')
@@ -144,7 +144,6 @@ function buildStreet(T){
  const mist=glow(scene,0,2,0,0xffc198,23,12)
  mist.material.opacity=.44
  const sky=put(scene,plane,new T.MeshBasicMaterial({map:skyline,fog:false}),0,20,0,205,64)
- 
 
  function wire(a,b,depth){
   const mid=a.clone().lerp(b,.5);mid.y-=depth
@@ -162,13 +161,146 @@ function buildStreet(T){
  }))
  const wood=new T.MeshLambertMaterial({color:0x473532})
  const amber=basic(0xffbc6c),bulb=basic(0xfff1bf)
- const globe=new T.SphereGeometry(.065,7,5)
- const flares=[]
+ const globe=new T.SphereGeometry(.065,5,3)
+
  function bulbAt(x,y,z){
   put(scene,globe,bulb,x,y,z,1,1)
-  flares.push(glow(scene,x,y-.04,z+.08,0xffc78a,2.3))
+  put(scene,soft,bloom,x,y-.04,z+.08,2.3,2.3)
  }
- const signs=['ARCADE','VIDEO CLUB','CARD ROOM','STUDIO','GAME LAB','PLAY HOUSE','WORKSHOP','AFTER HOURS']
+ const signs=['NANOCRY  //  ARCADE','SACRED TAILS','♦  CARD ROOM  ♦','DALEELA   /   TRANSIT','FUNNY SHOOTER','WESTERN SALOON','KARATE   DOJO','K–9   PRECINCT']
+ const atlas=basic(0xbbbcc9,texture('workshops.jpg'))
+ const tiles=Array.from({length:4},(_,i)=>{
+  const geo=new T.PlaneGeometry()
+  const uv=geo.attributes.uv
+  for(let n=0;n<4;n++)uv.setXY(n,(i%2)*.5+.006+uv.getX(n)*.488,(i<2?.5:0)+.006+uv.getY(n)*.488)
+  return geo
+ })
+ const pipe=new T.CylinderGeometry(1,1,1,8)
+ const trim=new T.MeshLambertMaterial({color:0x96806b})
+ const timber=surface('rusty_metal_02',3,1,0x997455)
+ const palette=[0xff5531,0xffb157,0xff4786,0x44e2dc,0xffcc39,0xff9741,0xf64429,0x64beff]
+ const hues=palette.map(color=>basic(color))
+ const diode=new T.SphereGeometry(.058,5,3)
+ const face=(side,x,y,z,id,w,h)=>put(scene,tiles[id],atlas,side*x,y,z,w,h).rotation.y=-side*Math.PI/2
+ const bloom=new T.MeshBasicMaterial({map:halo,color:0xffbe77,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
+ const soft=new T.PlaneGeometry()
+ bloom.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>','gl_FragColor.a*=1.-smoothstep(10.,29.,vFogDepth);')
+ }
+ function decorate(g,j){
+  const accent=hues[j],base=[steel,wood,dark,cement,steel,timber,wood,steel][j]
+  const beam=(m,x,y,z,w,h,d,angle=0)=>{const o=box(g,m,x,y,z,w,h,d);o.rotation.z=angle;return o}
+  const dot=(x,y,z,m=bulb)=>put(g,diode,m,x,y,z,1,1)
+  const post=(m,x,y,z,r,h)=>put(g,pipe,m,x,y,z,r,h,r)
+  const rail=(m,y,z,w,r)=>post(m,0,y,z,r,w).rotation.z=Math.PI/2
+  const lantern=(x,y)=>{
+   post(dark,x,y+.48,.64,.025,.65)
+   put(g,globe,accent,x,y,.64,3.7,5.6,3.7)
+   for(const d of [-1,1])post(wood,x,y+d*.33,.64,.14,.08)
+   put(g,soft,bloom,x,y,.92,1.6,1.8)
+  }
+  beam(j%2?brick:cement,0,-.18,-1.58,7.54,5.6,3)
+  beam(dark,0,0,0,6.86,3.95,.12)
+  for(const x of [-3.55,3.55]){
+   post(base,x,-.13,.17,.2,5.68)
+   for(const y of [-2.63,-1.99,1.91,2.46])post(trim,x,y,.17,.224,.08)
+   beam(base,x,-.11,-.04,.5,5.66,.24)
+  }
+  for(let k=0;k<15;k++)beam(j===0||j===7?tin:base,k*.49-3.43,-2.44,.02,.47,.93,.12)
+  beam(base,0,-1.97,.17,7.56,.2,.55)
+  beam(rust,0,-2.8,.12,7.52,.24,.32)
+  for(const x of [-3.54,3.54])post(steel,x,-2.69,.17,.27,.46)
+  rail(trim,-1.85,.42,7.5,.036)
+  beam(base,0,2.39,-.04,7.38,1.47,.34)
+  const sign=paint(1024,192,c=>{
+   const col='#'+palette[j].toString(16)
+   const bg=c.createLinearGradient(0,0,0,192)
+   bg.addColorStop(0,'#090d15');bg.addColorStop(.48,['#451719','#482917','#35172e','#0a3939','#463817','#4a2a1c','#480f0e','#112f4b'][j]);bg.addColorStop(1,'#100e12')
+   c.fillStyle=bg;c.fillRect(0,0,1024,192)
+   for(let n=0;n<8000;n++){c.fillStyle=n%2?'#ffffff10':'#0003';c.fillRect(rand()*1024,rand()*192,rand()*3,rand()*3)}
+   c.strokeStyle=col;c.lineWidth=3;c.strokeRect(12,12,1000,168)
+   c.font=['116px Anton','bold 98px Georgia','bold 98px Georgia','100px Anton','italic 110px Anton','bold 105px Georgia','106px Anton','102px Anton'][j]
+   c.fillStyle=c.shadowColor=col;c.shadowBlur=8;c.textAlign='center';c.textBaseline='middle'
+   c.fillText(signs[j],512,104,912)
+  })
+  const w=[5.95,5,6.32,5.5,6,6.6,4.9,5.8][j]
+  const signHeight=j===5?2.88:j===4?2.76:2.6
+  beam(base,0,signHeight,.23,w+.18,1.18,.24)
+  put(g,plane,basic(0xffffff,sign),0,signHeight,.36,w,1.09)
+  const aura=glow(g,0,2.55,.49,palette[j],w+1,2.6);aura.material.opacity=.32
+  switch(j){
+   case 0: // Industrial arcade with a projecting lightbox and conduit
+    for(let i=0;i<3;i++)rail(i===1?accent:steel,3.27+i*.095,.24,7.62-i*.4,.044)
+    for(const t of [-1,1]){
+     for(let k=0;k<5;k++)beam(accent,t*(3.16+.1*k),2.58,.4,.057,.77,.08,-.22)
+     for(let k=0;k<3;k++)post(k===1?accent:steel,t*(3.34+k*.13),0,.38,.042,3.66)
+     beam(steel,t*3.3,1.58,.71,.12,1.15,.16,-t*.62)
+    }
+    for(let k=0;k<26;k++)beam(tin,k*.3-3.75,1.99,.74,.296,.088,1.58).rotation.x=.09
+    rail(bulb,1.89,1.49,7.74,.032)
+    break
+   case 1: // Shrine gate
+    for(const t of [-1,1]){lantern(t*3.06,2.28);post(wood,t*3.52,.1,.23,.21,6.4)}
+    for(let k=-16;k<=16;k++){
+     const h=3.19+.52*(k/16)**4
+     beam(wood,k*.25,h,.32,.27,.19,1.63)
+     post(steel,k*.25,h+.13,.32,.14,1.72).rotation.x=Math.PI/2
+    }
+    rail(amber,3.1,.73,6.1,.035)
+    break
+   case 2: // Theatre marquee
+    for(let n=0;n<31;n++){
+     const x=n*.24-3.6,y=3.21+.61*(1-x*x/13)
+     beam(dark,x,y-.27,.17,.25,.72,.26)
+     dot(x,y,.39);dot(x,1.95,.64)
+    }
+    for(const t of [-1,1])for(let n=0;n<17;n++)dot(t*3.45,n*.25-2,.44)
+    beam(steel,0,1.94,.29,7.57,.19,.58)
+    break
+   case 3: // Glazed transit canopy
+    for(let i=0;i<3;i++)rail(i===1?accent:steel,3.21+i*.094,.27,7.9,.05)
+    for(let k=-6;k<=6;k++)beam(steel,k*.58,2,.7,.045,.07,1.46).rotation.x=.12
+    for(const x of [-3.45,3.45]){post(accent,x,0,.42,.047,3.9);post(trim,x+.09,0,.42,.046,3.9)}
+    rail(accent,1.91,1.4,7.22,.05)
+    break
+   case 4: // Scalloped carnival awning
+    for(let n=-9;n<=9;n++){
+     const m=n%2?red:warm
+     beam(m,n*.4,2.02,.65,.402,.06,1.4).rotation.x=.26
+     put(g,pipe,m,n*.4,1.83,1.3,.199,.07,.199).rotation.x=Math.PI/2
+    }
+    for(let k=-5;k<=5;k++)dot(k*.62,3.26,.35,accent)
+    break
+   case 5: // Stepped saloon parapet and timber porch
+    for(let n=-12;n<=12;n++){
+     const h=Math.abs(n)<6?.92:Math.abs(n)<10?.55:.26
+     beam(timber,n*.3,3.09+h/2,.08,.29,h,.24)
+    }
+    beam(timber,0,1.93,.71,7.98,.16,1.66)
+    for(const t of [-1,1]){
+     beam(timber,3.53*t,-.5,1.28,.21,4.95,.22)
+     beam(timber,3.13*t,1.42,1.28,.14,1.24,.17,-t*.8)
+    }
+    break
+   case 6: // Dojo
+    for(const t of [-1,1]){
+     lantern(2.94*t,2.32);lantern(3.57*t,2.32)
+     beam(tin,1.99*t,3.6,.12,4.21,.22,1.72,-t*.19)
+     beam(wood,1.99*t,3.47,.97,4.26,.15,.14,-t*.19)
+    }
+    for(let n=-7;n<=7;n++)beam(wood,n*.49,-2.44,.21,.06,.82,.1)
+    break
+   case 7: // K9 precinct
+    for(let n=-3;n<=3;n++)beam(steel,n,3.37,.03,.95,.44,.46)
+    for(const t of [-1,1]){
+     post(steel,t*3.45,.35,.22,.24,6.6)
+     post(t<0?red:accent,t*3.45,3.76,.22,.18,.26)
+     for(let n=0;n<7;n++)beam(trim,t*3.45,n*.5-1.5,.43,.43,.044,.08)
+    }
+    rail(accent,1.97,.39,7.61,.046)
+  }
+ }
+
  for(let j=-1;j<=8;j++){
   const z=-j*22,s=j%2?-1:1
   for(const side of [-1,1]){
@@ -176,21 +308,22 @@ function buildStreet(T){
     const at=z+5.5*k-8.25,h=3.45+rand()*1.1+(rand()>.4?2.6:0),x=5.35+rand()*.65
     block(k%2?brick:cement,side*(x+2),h/2,at,4,h,5.53)
     block(tin,side*(x+1.5),h+.06,at,5.6,.14,5.8).rotation.z=side*.074
+    if(k===1||(side!==s&&k>0)){
     block(dark,side*(x-.38),3,at,1.5,.095,5.5).rotation.z=side*.2
     block(wood,side*(x-.99),1.38,at-2.39,.12,2.8,.12)
-    block(tin,side*(x-.07),1.4,at-1.22,.16,2.8,2.85)
-    for(let y=1.7;y<h-.75;y+=2.8){
-     const zz=at+(y>3?-.55:1.34),lit=rand()>.32
-     block(wood,side*(x-.13),y,zz,.3,1.68,2.02)
-     block(lit?amber:dark,side*(x-.3),y,zz,.05,1.37,1.78)
-     for(let a=-.6;a<=.61;a+=.3)block(dark,side*(x-.37),y,zz+a,.08,1.5,.045)
-     block(dark,side*(x-.36),y+.19,zz,.08,.06,1.92)
-     block(steel,side*(x-.27),y-.8,zz,.65,.1,2.2)
     }
-    if(h>5)block(tin,side*(x-.02),4.6,at+1.86,.14,3,1.68)
+    const first=rand()<.5?0:1
+    for(let n=0;n<2;n++){
+     const zz=at+(n?1.37:-1.37)
+     face(side,x-.04,1.51,zz,n?(rand()>.38?2:3):first,2.73,2.87)
+     if(h>5)face(side,x-.025,3.1+(h-3.1)/2,zz,rand()>.58?2:3,2.72,h-3.1)
+    }
+    put(scene,pipe,steel,side*(x-.18),h/2,at+2.64,.079,h,.079)
+    for(let i=0;i<3;i++)block(trim,side*(x-.19),.4+i*1.43,at+2.64,.185,.047,.185)
+    block(wood,side*(x-.11),1.47,at,.19,2.94,.09)
+    block(steel,side*(x-.13),.16,at,.31,.19,5.5)
     if(k===1)put(scene,drum,steel,side*(x+1),h+.98,at,2.45,1.75,2.45)
     if(k%2)block(windows,side*(14+rand()*10),5,at,6,9+rand()*12,6)
-    for(let a=0;a<3;a++)block(a===0?wood:rust,side*(x-.61),.33+a*.65,at+2,.72,.64,.72).rotation.y=rand()*.28
    }
    block(cement,side*5.48,.016,z,2.5,.16,22)
    block(wood,side*4.98,3.6,z+4,.17,7.2,.17)
@@ -214,34 +347,11 @@ function buildStreet(T){
   if(j<0||j>7)continue
   const g=new T.Group();g.position.set(s*3.96,2.38,z);g.rotation.y=-s*.88;scene.add(g)
   g.scale.setScalar(.8)
-  box(g,brick,0,-.14,-1.5,7.5,5.65,2.9)
-  box(g,tin,0,-2.36,.01,7.3,1.18,.12)
-  box(g,dark,0,0,.01,6.8,3.94,.11)
-  for(const x of [-3.55,3.55]){
-   box(g,wood,x,-.05,.21,.26,5.9,.3)
-   box(g,amber,x*.942,0,.14,.036,3.8,.06)
-  }
-  box(g,wood,0,-1.99,.17,7.56,.18,.5)
-  box(g,rust,0,2.14,.5,7.82,.15,1.64).rotation.x=.13
-  for(let k=-17;k<=17;k++)box(g,dark,k*.22,2.22,.5,.05,.044,1.66).rotation.x=.13
-  box(g,bulb,0,2.01,1.09,6.3,.055,.05)
-  if(j%3===1){
-   for(let n=-7;n<=7;n++)box(g,n%2?rust:steel,n*.48,1.97,1.25,.48,.32,.13)
-  }else if(j%3===2){
-   for(const x of [-3,3])box(g,amber,x,2.96,.35,.08,1.13,.08)
-  }
-  const sign=paint(768,128,c=>{
-   c.fillStyle='#211d21';c.fillRect(0,0,768,128)
-   c.strokeStyle=c.fillStyle=j%2?'#7aeae3':'#ff643c'
-   c.lineWidth=5;c.strokeRect(6,6,756,116)
-   c.shadowColor=c.fillStyle;c.shadowBlur=14;c.textAlign='center';c.font='92px Anton, Impact'
-   c.fillText(signs[j]+'   /   0'+(j+1),384,104,694)
-  })
-  put(g,plane,basic(0xffffff,sign),0,2.92,.25,6.48,1.08)
-  glow(g,0,2.92,.32,j%2?0x3ca5b0:0xff491d,7,2)
+  decorate(g,j)
   const panel=put(g,plane,basic(0xffffff,texture(covers[j]+'.webp')),0,0,.084,6.46,3.64)
   panel.userData.id=j;panels.push(panel)
-  const caption=paint(1024,576,c=>{
+  const caption=paint(768,432,c=>{
+   c.scale(.75,.75)
    const grad=c.createLinearGradient(0,290,0,576);grad.addColorStop(0,'transparent');grad.addColorStop(1,'#03060bf7')
    c.fillStyle=grad;c.fillRect(0,0,1024,576)
    c.fillStyle='#ff303b';c.fillRect(j%2?340:42,439,10,96)
@@ -250,8 +360,10 @@ function buildStreet(T){
   const mat=basic(0xffffff,caption);mat.transparent=true
   put(g,plane,mat,0,0,.101,6.46,3.64)
   const bx=s*3.78,bz=z+3.94
+  if(j===0||j===4||j===5){
   put(scene,drum,rust,bx,.55,bz,1,1.1,1)
   for(const y of [.14,.78,1.09])put(scene,drum,steel,bx,y,bz,1.04,.06,1.04)
+  }
   const fire=new T.Group();scene.add(fire);fire.position.set(bx,1.11,bz)
   fire.userData.fire=true
   glow(fire,0,.28,0,0xff5208,3.1)
@@ -286,23 +398,25 @@ function buildStreet(T){
   const aura=glow(fire,0,.55,.19,0xff8738,4.4)
   aura.material.opacity=.42
   const shadow=new T.MeshBasicMaterial({map:halo,color:0x080609,transparent:true,depthWrite:false})
+  if(j===0||j===4||j===5){
   const base=put(scene,plane,shadow,bx,.012,bz,3.1,2.6)
   base.rotation.x=-Math.PI/2
+  }
   for(let k=0;k<6;k++){
    const x=-s*4.1,zz=z-1.8*k
    put(scene,drum,graphite,x,.48,zz,.28,.96,.28)
-   put(scene,drum,titanium,x,.94,zz,.29,.09,.29)
+   put(scene,drum,steel,x,.94,zz,.29,.09,.29)
    put(scene,drum,ice,x,.82,zz,.29,.06,.29)
   }
  }
- for(let k=0;k<3;k++)lamps.push([light(0xff500c,28,7,0,0,0),light(0xffb571,98,12,0,0,0),light(0xff9b69,21,6,0,0,0)])
+ for(let k=0;k<3;k++)lamps.push([light(0xff500c,28,7,0,0,0),light(0xffbe84,74,12,0,0,0),light(0xff9b69,21,6,0,0,0)])
  // Combine static meshes by material and street section. Distant sections
  // can be skipped in both camera passes without changing the nearby geometry.
  scene.updateMatrixWorld(true)
  const batches=[],groups=new Map()
  scene.traverse(mesh=>{
   if(!mesh.isMesh||mesh.geometry===plane||mesh.parent.userData.fire)return
-  const key=mesh.material.uuid+':'+Math.round(mesh.matrixWorld.elements[14]/55)
+  const key=mesh.material.uuid+':'+Math.round(mesh.matrixWorld.elements[14]/44)
   if(!groups.has(key))groups.set(key,[])
   groups.get(key).push(mesh)
  })
@@ -339,9 +453,15 @@ function buildStreet(T){
    vec3 col=texture2D(reflection,p).rgb;
    col+=texture2D(reflection,p+vec2(.003,.009)).rgb+texture2D(reflection,p-vec2(.003,.009)).rgb;
    float depth=length(cameraPosition-pos);
-   float edge=(1.-smoothstep(.03,.06,abs(abs(pos.x)-4.82)))*smoothstep(.05,.16,grain);
-   float heat=exp(-.46*pow(abs(abs(pos.x)-3.78),2.0)-.085*pow(abs(mod(pos.z+7.06,22.)-11.),2.0));
-   col+=vec3(1.,.32,.075)*heat*(.45+grain*3.); 
+   float shop=clamp(floor(.5-pos.z/22.),0.,7.);
+   float side=1.-2.*mod(shop,2.);
+   vec2 local=vec2(side*pos.x,pos.z+22.*shop);
+   float fire=1.-step(.5,min(abs(shop),min(abs(shop-4.),abs(shop-5.))));
+   vec2 d=local-vec2(3.78,3.94);
+   float heat=fire*exp(-dot(d*d,vec2(.57,.14)));
+   col+=vec3(1.,.38,.094)*heat*(.39+grain*3.);
+   float occlusion=1.-.83*smoothstep(2.65,3.4,local.x-local.y*.79)*(1.-smoothstep(2.3,3.4,abs(local.y)));
+   col*=occlusion*(1.-.6*smoothstep(3.5,4.25,abs(pos.x)));
    gl_FragColor=vec4(mix(col*(.048+.19*smoothstep(.03,.22,puddle))+vec3(.12,.18,.28)*grain,vec3(.124,.109,.14),smoothstep(9.,40.,depth)),1.);
    #include <colorspace_fragment>
   }`
@@ -401,21 +521,21 @@ function buildStreet(T){
   mist.position.z=z-21;sky.position.set(0,20,z-51)
   for(let k=0;k<8;k++){
    const fire=fires[k],d=Math.abs(z-fire.position.z)
-   fire.visible=d<32
+   fire.visible=d<32&&(k===0||k===4||k===5)
    if(fire.visible)fire.userData.animate(time,-yaw)
    fire.scale.y=.93+.11*Math.sin(time*.012+k)+.08*Math.cos(time*.033)
    if(k>=Math.min(6,Math.max(1,current))-1&&k<=Math.min(6,Math.max(1,current))+1){
     const [flame,lamp,neon]=lamps[k-Math.min(6,Math.max(1,current))+1]
-    flame.position.copy(fire.position);flame.intensity=43*fire.scale.y
+    flame.position.copy(fire.position);flame.intensity=fire.visible?38*fire.scale.y:0
     lamp.position.set(k%2?3.6:-3.6,5.9,6-22*k)
-    neon.position.set(k%2?-4:4,1.55,1-22*k)
+    neon.color.setHex(palette[k]);neon.intensity=34;neon.position.set(k%2?-3.4:3.4,3.7,1.7-22*k)
    }
   }
   for(const batch of batches){
    const bounds=batch.geometry.boundingBox
    batch.visible=bounds.max.z>z-48 && bounds.min.z<z+4
   }
-  for(const sprite of flares)sprite.visible=Math.abs(sprite.position.z-z)<26
+
   if(moving){
   ground.visible=false;cam.position.y*=-1;cam.rotation.x=-pitch
   r.setRenderTarget(mirror);r.render(scene,cam)
@@ -440,8 +560,4 @@ function buildStreet(T){
 document.fonts.ready.then(()=>{
  try{draw=buildStreet(THREE)}catch(error){console.warn(error);$('world').hidden=true;sync()}
 })
-
-
-
-
 
