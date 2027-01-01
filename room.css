@@ -27,3 +27,12 @@ html,body{height:100%;overflow:hidden;background:#0b0d19}
 #library #work{padding-top:100px}
 #play[hidden],#pad[hidden]{display:none!important}
 #markers button{min-height:38px}
+#markers .rack{position:fixed;bottom:12vh;left:50%;transform:translateX(-50%);display:flex;justify-content:center;gap:7px;max-width:95vw;pointer-events:auto;flex-wrap:wrap}
+#markers .rack button{position:static;transform:none;font-size:12px;background:#15151deb;border:1px solid #ceb99177}
+#markers .rack button:before{display:none}
+#markers .rack button:hover,#markers .rack button:focus-visible{background:#ffc277;color:#171321;transform:translateY(-4px)}
+#markers .shelf{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,1050px);gap:8px}
+#markers .shelf button{min-width:0;white-space:normal;border-radius:6px;padding:6px 5px 9px;display:flex;flex-direction:column;gap:6px;font-size:clamp(9px,.93vw,13px);box-shadow:inset 0 3px #ffffff17,0 5px 14px #0008}
+.rack img{width:100%;aspect-ratio:1.62;object-fit:cover;border-radius:3px}
+@media(max-width:760px){#markers .shelf{grid-template-columns:repeat(4,1fr);gap:4px}#markers .rack button{padding:7px;font-size:10px}#markers .rack{width:96vw;bottom:11vh}}
+@media(max-height:560px){#markers .shelf{grid-template-columns:repeat(8,1fr)}.rack img{max-height:9vh}#markers .rack{bottom:16vh}}
