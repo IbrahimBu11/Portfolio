@@ -1,6 +1,6 @@
 (()=>{
 const T=window.THREE,C=$('room'),scene=new T.Scene(),cam=new T.PerspectiveCamera(53,1,.04,55)
-const renderer=new T.WebGLRenderer({canvas:C,antialias:false})
+const renderer=new T.WebGLRenderer({canvas:C,antialias:devicePixelRatio*innerWidth<=1920})
 const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,24,16),disc=new T.CylinderGeometry(1,1,1,28),flat=new T.PlaneGeometry(),loader=new T.TextureLoader()
 let dirty=true,seed=41
 const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -16,11 +16,11 @@ function mesh(geo,c,x,y,z,w,h,d,parent=scene){
 // A bevel catches the light on larger pieces. Cache geometry by dimensions.
 const edges=new Map()
 function box(c,x,y,z,w,h,d,parent=scene){
- if(Math.min(w,h,d)<.075||Math.max(w,h,d)>7||w*h*d<.034)return mesh(cube,c,x,y,z,w,h,d,parent)
+ if(Math.min(w,h,d)<.075||Math.max(w,h,d)>7||w*h*d<.022)return mesh(cube,c,x,y,z,w,h,d,parent)
  const key=[w,h,d].join('/')
  if(!edges.has(key)){
   const b=new T.BoxGeometry(w,h,d,3,3,3),p=b.attributes.position,n=b.attributes.normal
-  const half=[w/2,h/2,d/2],r=Math.min(.038,Math.min(...half)*.43)
+  const half=[w/2,h/2,d/2],r=Math.min(.032,Math.min(...half)*.31)
   for(let i=0;i<p.count;i++){
    const a=[p.getX(i),p.getY(i),p.getZ(i)]
    const delta=a.map((v,j)=>Math.abs(v)>half[j]*.8?Math.sign(v):0)
@@ -142,10 +142,44 @@ for(const s of [-1,1]){
  for(let y of [1.2,4.56])box(black,s*5.76,y,.3,.39,.12,6.8)
 }
 // Desk, monitor, glass-sided PC and peripherals
+const veneer=loader.load(window.offline?.['walnut.jpg']||'walnut.jpg',()=>dirty=true)
+veneer.colorSpace=T.SRGBColorSpace;veneer.anisotropy=4
+const furniture=new T.MeshStandardMaterial({map:veneer,roughness:.48,bumpMap:veneer,bumpScale:.004})
+const brass=new T.MeshStandardMaterial({color:0xd8aa64,metalness:.4,roughness:.33})
+const charcoal=new T.MeshStandardMaterial({color:0x252531,roughness:.46,metalness:.27})
+mat.set(oak,furniture)
 shade(-3,-2.9,6,3)
-box(oak,-3,1.1,-3,4.82,.14,1.48)
-box(blue,-3,1.035,-2.25,4.78,.02,.02)
-for(let x of [-5.1,-.96])box(ink,x,.53,-3,.44,1.06,1.21)
+box(furniture,-3,1.114,-3,4.88,.12,1.48)
+box(charcoal,-3,1.028,-3,4.75,.067,1.42)
+box(blue,-3,1.05,-2.283,4.67,.012,.018)
+for(const x of [-5.08,-.98]){
+ for(const z of [-3.48,-2.49]){
+  const side=x<-2?-1:1
+  const leg=mesh(new T.CylinderGeometry(.091,.05,1.02,14),furniture,x,.539,z,1,1,1)
+  leg.rotation.z=side*.155
+  tube(brass,x+side*.075,.074,z,.055,.106,.055)
+ }
+ box(charcoal,x,.9,-2.99,.18,.14,1.21)
+ box(brass,x,.28,-2.99,.048,.048,1.02)
+}
+box(furniture,-4.68,.799,-2.972,.93,.391,1.24)
+box(charcoal,-4.68,.794,-2.34,.87,.335,.045)
+box(furniture,-4.68,.794,-2.315,.84,.305,.035)
+tube(brass,-4.68,.8,-2.266,.048,.062,.048).rotation.x=Math.PI/2
+// Studio monitor stand, acoustic speaker and a small ceramic coffee cup.
+box(charcoal,-3.28,1.203,-3.26,.85,.046,.41)
+for(const y of [1.51,1.88]){
+ if(y<1.6)box(charcoal,-4.91,1.606,-3.15,.487,.847,.466)
+ tube(black,-4.91,y,-2.905,y>1.6?.081:.188,.033,y>1.6?.081:.188).rotation.x=Math.PI/2
+ tube('#474959',-4.91,y,-2.883,y>1.6?.056:.146,.023,y>1.6?.056:.146).rotation.x=Math.PI/2
+ orb(ink,-4.91,y,-2.859,.057,.057,.04)
+}
+const cupMat=new T.MeshStandardMaterial({color:0xc9d2cd,roughness:.25})
+tube(cupMat,-4.52,1.324,-2.56,.136,.299,.136)
+tube('#2e1d15',-4.52,1.475,-2.56,.124,.004,.124)
+mesh(new T.TorusGeometry(.078,.019,7,22),cupMat,-4.665,1.337,-2.56,1,1.14,1)
+shade(-4.51,-2.56,.65,.54,1.18)
+
 box(black,-3.28,1.55,-3.35,.15,.78,.22)
 box(black,-3.28,2.15,-3.27,2.64,1.55,.14)
 // Artwork for the two games lives on the actual display.
@@ -199,20 +233,28 @@ for(let y of [2,3.18]){
  for(let i=0;i<6;i++)box([ink,oak,'#c84538',white][i%4],-5.49+i*.14,y+.27,-3.51,.123,.45+rand()*.16,.29)
 }
 words('IBRAHIM  /  STUDIO',-3.05,3.72,-3.82,3.38,.55,'#a4efff','#121b2a')
-// Eight framed covers
+// Media center
 // Walnut cabinet, console and television. The cartridge labels use the project captures.
 const cards=[],tvX=2.78
 let chosen=-1,loaded=-1,sequence=null,shot=0
-const walnut=timber('#90543b')
-box(walnut,tvX,.435,-3.26,5.47,.81,1.28)
-box(black,tvX,.09,-3.24,5.2,.17,1.14)
+const walnut=furniture
+box(walnut,tvX,.542,-3.26,5.47,.652,1.28)
+for(const x of [.28,2.78,5.28])for(const z of [-2.81,-3.68]){
+ mesh(new T.CylinderGeometry(.079,.049,.22,12),charcoal,x,.132,z,1,1,1)
+ tube(brass,x,.049,z,.055,.058,.055)
+}
 for(let n=0;n<6;n++){
  const x=.53+n*.9
- box(walnut,x,.47,-2.597,.87,.61,.05)
- box('#b89562',x,.66,-2.547,.31,.037,.056)
+ box(black,x,.54,-2.605,.895,.6,.056)
+ if(n===0||n===5||n===2||n===3){
+  for(let k=0;k<14;k++)tube(walnut,x-.399+k*.0614,.54,-2.577,.027,.571,.031)
+ }else box(walnut,x,.54,-2.578,.855,.573,.077)
+ for(const d of [-1,1])tube(brass,x+d*.133,.635,-2.51,.018,.113,.018).rotation.x=Math.PI/2
+ tube(brass,x,.635,-2.458,.015,.323,.015).rotation.z=Math.PI/2
 }
-box(walnut,tvX,.92,-3.19,5.6,.16,1.51)
-box(gold,tvX,.81,-2.47,5.4,.018,.025)
+box(walnut,tvX,.932,-3.19,5.6,.136,1.51)
+box(gold,tvX,.843,-2.47,5.4,.016,.025)
+
 shade(tvX,-2.76,7.2,2.38)
 box(black,tvX,2.78,-3.805,4.03,2.32,.188)
 box('#272937',tvX,2.78,-3.7,3.98,2.26,.034)
@@ -242,7 +284,7 @@ for(let i=0;i<8;i++){
  const group=new T.Group(),x=i<4?.39+i*.475:3.75+(i-4)*.475
  scene.add(group);group.position.set(x,1.29,-2.84)
  const add=m=>{group.add(m);return m}
- box('#181b26',0,0,0,.439,.581,.099,group)
+ box(charcoal,0,0,0,.439,.581,.099,group)
  box('#424249',0,.262,.048,.439,.041,.033,group)
  for(let j=0;j<3;j++)box('#383848',0,-.208+j*.024,.05,.395,.012,.009,group)
  const face=add(picture(covers[i]+'.webp',0,.084,.054,.402,.293))
@@ -272,46 +314,87 @@ function displayShot(n){
  })
  caption.visible=true;dirty=true
 }
+function cue(kind,i){
+ sequence={kind,i,t:performance.now(),eye:cam.position.clone(),target:focus.clone(),lens:cam.fov}
+ markers.inert=true;markers.style.opacity=0;hint.textContent='';dirty=true
+}
 function choose(i){
  if(sequence||flight||chosen>=0)return
  if(loaded>=0)eject()
- chosen=i
- sequence={kind:'pick',t:performance.now(),i}
- markers.inert=true;dirty=true
+ chosen=i;cue('pick',i)
 }
 function insert(){
  if(sequence||chosen<0)return
- sequence={kind:'insert',t:performance.now(),i:chosen}
- markers.inert=true;dirty=true
+ cue('insert',chosen)
 }
 function eject(){
  if(sequence)return
  const i=chosen>=0?chosen:loaded
- if(i>=0)cards[i].group.position.copy(cards[i].origin)
+ if(i>=0){cards[i].group.position.copy(cards[i].origin);cards[i].group.rotation.set(0,0,0)}
+ dealer.visible=false;fill.intensity=0
  caption.visible=false;chosen=loaded=-1;tv.material.map=standby;dirty=true
 }
 function animateCard(t){
- const {i,kind}=sequence,g=cards[i].group
- const u=calmMode()?1:Math.min(1,Math.max(0,(t-sequence.t)/(kind==='pick'?670:1100)))
- const ease=x=>x*x*(3-2*x)
- const hold=V(tvX,2.38,-1.95),slot=V(tvX,1.51,-3.075)
- if(kind==='pick'){
-  g.position.lerpVectors(cards[i].origin,hold,ease(u))
-  g.position.y+=Math.sin(Math.PI*u)*.4
-  g.scale.setScalar(1+ease(u)*1.26)
+ const {i,kind,eye,target,lens}=sequence,{group:g,origin}=cards[i]
+ const back=kind==='return',pick=kind!=='insert',portrait=mobile()
+ const clamp=x=>Math.max(0,Math.min(1,x))
+ const ease=x=>x*x*x*(10+x*(-15+6*x))
+ const phase=calmMode()?1:clamp((t-sequence.t)/(back?1650:pick?2420:2460))
+ const u=back?1-phase:phase
+ const beat=(a,b)=>ease(clamp((u-a)/(b-a)))
+ const hold=V(tvX-.035,1.93,-1.98),slot=V(tvX,1.51,-3.075)
+ const close=V(tvX+.055,2.055,portrait?-.7:-.86)
+ const aim=hold.clone().add(V(.025,-.033,0))
+ const closeFov=portrait?72:46
+ let grip,reach
+ if(pick){
+  const enter=beat(0,.48),lift=beat(.47,.73),slide=beat(.54,1)
+  const [home,look,fov]=view('wall')
+  const start=back?V(...home):eye
+  const centre=V(origin.x+(tvX-origin.x)*.16,1.97,-1.14)
+  cam.position.lerpVectors(start,centre,enter).lerp(close,slide)
+  focus.lerpVectors(back?V(...look):target,origin,enter).lerp(aim,slide)
+  focus.y+=(.49*lift)*(1-slide)
+  cam.fov=T.MathUtils.lerp(back?fov:lens,portrait?69:43,enter)
+  cam.fov=T.MathUtils.lerp(cam.fov,closeFov,slide)
+  g.position.copy(origin)
+  g.position.z+=.255*beat(.45,.64)
+  g.position.y+=.622*lift
+  g.position.lerp(hold,slide)
+  g.rotation.set(-.095*lift,.17*slide,-.065*slide)
+  grip=beat(.37,.49);reach=beat(.17,.419)
  }else{
-  g.scale.setScalar(1+1.26*(1-ease(Math.min(1,u*1.7))))
-  g.position.lerpVectors(hold,V(tvX,1.99,-3.075),ease(Math.min(1,u/.64)))
-  if(u>.64)g.position.lerp(slot,ease((u-.64)/.36))
+  const travel=beat(.025,.61),seat=beat(.6,.8),follow=beat(0,.77)
+  cam.position.lerpVectors(close,V(tvX-.38,2.15,portrait?-1.31:-1.63),follow)
+  focus.lerpVectors(aim,V(tvX,1.62,-3.01),beat(.27,.84))
+  cam.fov=T.MathUtils.lerp(closeFov,portrait?65:48,follow)
+  g.position.copy(hold).lerp(V(slot.x,1.87,slot.z),travel)
+  g.position.y+=.15*Math.sin(travel*Math.PI)
+  g.position.lerp(slot,seat)
+  g.rotation.set(-.095*(1-travel),.17*(1-travel),-.065*(1-travel))
+  grip=1-beat(.79,.88);reach=1-beat(.841,.998)
  }
+ cam.updateProjectionMatrix();cam.lookAt(focus)
+ // Wrist and fingers share a contact frame with the upper-right cartridge corner.
+ dealer.visible=reach>.001
+ dealer.quaternion.copy(g.quaternion)
+ dealer.position.copy(V(.219,.121,0).applyQuaternion(g.quaternion)).add(g.position)
+ const retreat=1-reach
+ dealer.position.addScaledVector(V(.76,-.46,1.18),retreat)
+ dealer.position.y+=.135*Math.sin(Math.PI*reach)
+ dealer.rotation.z+=.22*retreat
+ squeeze(grip);fill.intensity=.61*reach
  dirty=true
- if(u===1){
+ if(phase===1){
   sequence=null
-  if(kind==='insert'){
-   loaded=i;chosen=-1;displayShot(projects[i].images.indexOf(covers[i]));walk('tv')
-  }else ui()
+  if(back){eject();ui()}
+  else if(pick)ui()
+  else{
+   dealer.visible=false;loaded=i;chosen=-1;displayShot(projects[i].images.indexOf(covers[i]));walk('tv')
+  }
  }
 }
+
 function calmMode(){return matchMedia('(prefers-reduced-motion:reduce)').matches}
 // Framed résumé highlights, not facsimiles of issued documents.
 const records=[['DEVSINC','Senior Software Engineer','February 2025 onwards'],['KATANA GAMES','Software Engineer','April 2022 – February 2024'],['UNITY','Junior Programmer','Certificate'],['RECOGNITION','Ace of Innovation','Hyper Helper   •   Best Performer']]
@@ -345,30 +428,109 @@ for(const [x,z] of [[5.35,-.58],[-5,.36]]){
 }
 for(let i=0;i<5;i++)tube(['#181831','#c07d59','#242a4d','#ad7251','#363652'][i],0,.012+i*.007,.5,3.7-i*.12,.014,2-i*.061)
 shade(.6,.53,3.5,2,.06)
-orb('#844232',.6,.29,.55,1.28,.32,.88)
-orb('#da895d',.6,.435,.55,1.19,.22,.81)
+function cushion(x,y,z,rx,rz,h,color){
+ const geo=new T.SphereGeometry(1,64,28),p=geo.attributes.position
+ for(let i=0;i<p.count;i++){
+  const u=p.getX(i),v=p.getY(i),w=p.getZ(i),a=Math.atan2(w,u)
+  const radius=Math.sqrt(1-v*v)**.54*(1+.009*Math.sin(28*a)*(1-Math.abs(v)))
+  const yy=Math.sign(v)*Math.abs(v)**.55*(1-.14*Math.exp(-6*(1-v*v)))
+  p.setXYZ(i,Math.cos(a)*radius*rx,yy*h,Math.sin(a)*radius*rz)
+ }
+ geo.computeVertexNormals()
+ mesh(geo,cloth(color),x,y,z,1,1,1)
+ const seam=mesh(new T.TorusGeometry(1,.009,6,84),cloth('#ce875b'),x,y,z,rx,rz,1)
+ seam.rotation.x=-Math.PI/2
+}
+cushion(.6,.26,.55,1.28,.88,.22,'#87422b')
+cushion(.6,.472,.55,1.22,.83,.204,'#ce7851')
+
 // Cat, anchored paws and moving head
 const cat=new T.Group(),head=new T.Group(),tail=new T.Group()
 scene.add(cat);cat.position.set(.54,.64,.59);cat.add(head,tail);head.position.set(-.21,.53,.19);tail.position.set(.47,.12,0)
-const fur='#de8641',cream='#ffe2bb',stripe='#8e441c'
-orb(fur,.13,.27,0,.55,.38,.36,cat)
-orb(cream,-.07,.25,.18,.33,.32,.23,cat)
-for(let i=0;i<11;i++)orb(i%3?fur:stripe,.1*i,.06*Math.sin(i*.5),.035*i,.116,.086,.086,tail)
-orb(fur,0,0,0,.396,.354,.33,head)
-const eyes=[]
-for(const s of [-1,1]){
- orb(cream,s*.19-.12,.05,.36,.14,.092,.147,cat)
- for(let i=0;i<2;i++){
- const e=mesh(new T.ConeGeometry(1,1,4),i?'#ea987f':fur,s*.248,.31,i?.135:.058,i?.086:.162,i?.215:.365,i?.06:.175,head);e.rotation.z=-s*.26
- }
- orb(cream,s*.082,-.093,.292,.118,.092,.065,head)
- eyes.push(orb(black,s*.155,.036,.307,.047,.063,.027,head))
- orb('!#fff5dd',s*.155-.009,.055,.333,.011,.013,.01,head)
- for(let k=0;k<3;k++)box(cream,s*.27,-.098-k*.03,.32,.26,.006,.006,head).rotation.z=s*(.12-k*.12)
-}
-for(let k=-1;k<=1;k++)orb(stripe,k*.093,.226,.24,.027,.099,.024,head).rotation.x=-.7
-orb('#8e453d',0,-.056,.365,.047,.031,.023,head)
 const V=(...a)=>new T.Vector3(...a),ray=new T.Raycaster()
+// Sculpted tabby. Bake the stripe field into the coat surfaces and grow
+// tapered guard hairs in a single mesh per moving section.
+const fur='#de8641',cream='#ffe2bb',stripe='#8e441c'
+const eyes=[]
+const coat=new T.MeshStandardMaterial({vertexColors:true,roughness:.91})
+function pelt(group,kind,center,radii,hairs){
+ const geo=new T.SphereGeometry(1,72,46),attr=geo.attributes.position
+ const colors=[],vertices=[],fiberColors=[]
+ const ginger=new T.Color('#d5894e'),dark=new T.Color('#793d24'),ivory=new T.Color('#fff1d4')
+ function sample(x,y,z){
+  const u=Math.abs(x),face=kind==='face'
+  const mask=face?Math.max(0,Math.min(1,(-y-.26+.14*Math.cos(x*5))*7),Math.min(1,(.112-u-.11*y)*23)):kind==='paw'?.94:Math.min(1,Math.max(0,(-y-.22)*5))
+  const wave=face?(y>.17?Math.cos(27*u-3*y+Math.sin(8*y)*.65):Math.cos(28*y+4*u)):Math.sin(x*25+3*y+Math.sin(9*y)*.7)
+  const bars=Math.max(0,wave-.38)*(face?(y>.16?1.2:u>.55?1:0):1.32)
+  const c=ginger.clone().lerp(dark,Math.min(1,bars)).lerp(ivory,mask)
+  if(face&&z>.32)c.multiplyScalar(1-.67*Math.exp(-((u-.43)**2*32+(y-.06)**2*52)))
+  c.multiplyScalar(.88+rand()*.23)
+  return c
+ }
+ function point(x,y,z){
+  let p=V(x*radii[0],y*radii[1],z*radii[2])
+  if(kind==='face'){
+   p.x*=1-.17*Math.abs(y)+.08*Math.exp(-((y+.21)**2)*19)
+   p.z+=Math.max(0,z)*(.078*Math.exp(-(x*x*9+(y+.25)**2*12))-.035*Math.exp(-((Math.abs(x)-.42)**2*42+(y-.08)**2*46)))
+  }
+  if(kind==='body')p.y+=.05*x+.036*Math.sin(x*4)
+  return p.add(center)
+ }
+ for(let i=0;i<attr.count;i++){
+  const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i)
+  const p=point(x,y,z);attr.setXYZ(i,p.x,p.y,p.z);colors.push(...sample(x,y,z).toArray())
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+ group.add(new T.Mesh(geo,coat))
+ for(let i=0;i<hairs;i++){
+  const y=rand()*2-1,a=rand()*6.283,r=Math.sqrt(1-y*y),x=r*Math.sin(a),z=r*Math.cos(a)
+  if(kind==='face'&&z>.68&&y<.32)continue
+  const p=point(x,y,z),c=sample(x,y,z).multiplyScalar(.31+rand()*.21)
+  const w=.0018+rand()*.0026,h=.007+rand()*.014
+  vertices.push(p.x-w,p.y,p.z,p.x+w,p.y+.002,p.z,p.x+x*h,p.y+(y-.35)*h,p.z+z*h*.64)
+  for(let j=0;j<3;j++)fiberColors.push(...c.toArray())
+ }
+ const f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute(vertices,3));f.setAttribute('color',new T.Float32BufferAttribute(fiberColors,3))
+ const whisk=new T.Mesh(f,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,transparent:true,opacity:.49,depthWrite:false}));group.add(whisk)
+ return whisk
+}
+const fibers=[]
+fibers.push(pelt(cat,'body',V(.154,.289,-.022),[.61,.339,.353],5200))
+orb(cloth('#f5dbb9'),-.141,.279,.15,.289,.304,.211,cat)
+fibers.push(pelt(head,'face',V(0,.02,0),[.334,.301,.272],8600))
+for(const s of [-1,1]){
+ const foot=s*.142-.167
+ sweep(cat,cloth('#dc995f'),[[foot+.045,.326,.115,.09],[foot,.255,.174,.125],[foot,.142,.242,.105],[foot,.092,.31,.093],[foot,.074,.395,.072]],18,14)
+ pelt(cat,'paw',V(foot,.071,.342),[.11,.088,.173],150)
+ for(let j=-1;j<=1;j++)orb('#efd9bb',foot+j*.057,.061,.463,.047,.05,.062,cat)
+ // Curved outer ear and inset, slanted away from the face.
+ const ear=new T.Group();head.add(ear);ear.position.set(s*.189,.2,.005);ear.rotation.z=-s*.36;ear.rotation.y=-s*.26
+ sweep(ear,cloth('#ae602e'),[[0,-.06,0,.077,.156],[0,.042,0,.067,.13],[0,.147,0,.045,.088],[0,.225,0,.029,.049],[0,.269,0,.004,.008]],18,24)
+ sweep(ear,cloth('#d18b79'),[[0,.038,.057,.014,.09],[0,.106,.048,.016,.075],[0,.19,.038,.009,.036],[0,.238,.029,.002,.006]],16,16)
+ for(let j=0;j<6;j++)sweep(ear,cream,[[s*.084,.066+j*.014,.064,.003],[s*.008,.113+j*.013,.08,.0002]],4,4)
+ const eye=new T.Group();eye.position.set(s*.137,.04,.235);eye.rotation.y=s*.3;eye.rotation.z=s*.12;head.add(eye);eyes.push(eye)
+ orb('#341d13',0,0,0,.069,.053,.029,eye)
+ orb(new T.MeshStandardMaterial({color:'#a9ae62',roughness:.15}),0,-.002,.005,.061,.047,.032,eye)
+ orb('!#0b0b08',0,0,.031,.021,.042,.009,eye)
+ orb('!#fff9e1',-.019,.022,.042,.012,.009,.004,eye)
+ orb('!#c2ebff',.025,.012,.036,.005,.005,.004,eye)
+ orb(cloth('#ffeed6'),s*.065,-.094,.295,.097,.074,.071,head)
+ for(let k=0;k<5;k++){
+  const y=-.08-k*.015
+  orb('#79543a',s*(.09+.021*(k%2)),y,.358,.004,.004,.006,head)
+  sweep(head,'#fce9cf',[[s*.089,y,.349,.0026],[s*.237,y+.048-.015*k,.366,.0019],[s*(.455+.07*rand()),y+.02-.027*k,.232,.0004]],10,4)
+ }
+ sweep(head,'#713e30',[[0,-.117,.356,.004],[s*.04,-.15,.347,.003],[s*.083,-.144,.331,.001]],7,5)
+}
+orb(cream,0,-.169,.269,.093,.051,.06,head)
+sweep(head,'#a45248',[[0,-.1,.367,.005,.003],[0,-.069,.363,.018,.043],[0,-.054,.359,.01,.046],[0,-.05,.359,.003,.025]],12,16)
+for(const s of [-1,1])orb('#552622',s*.026,-.066,.378,.009,.006,.005,head)
+const tailMap=canvasMap(64,512,(c,w,h)=>{
+ c.fillStyle='#c4763c';c.fillRect(0,0,w,h)
+ for(let i=0;i<8;i++){c.fillStyle='#753821';c.fillRect(0,i*71,w,24+i)}
+})
+sweep(tail,new T.MeshLambertMaterial({map:tailMap}),[[0,.05,0,.09],[.27,.016,.125,.094],[.49,.007,.4,.081],[.67,.027,.51,.067],[.86,.09,.49,.048],[.901,.115,.482,.003]],44,16)
+
 let mode='room',flight,pet=-5000,lights=true,rest=0,quality=1,last=0,slow=0
 const focus=V(0,2,-3),markers=$('markers'),hint=$('hint')
 const mobile=()=>innerWidth/innerHeight<1.04
@@ -432,28 +594,61 @@ mesh(new T.TorusGeometry(.128,.007,6,28),cream,4.08,.777,1.34,1,1,1).rotation.y=
 // A supported inspection pose. The handle rolls in the grip while the wrist stays low.
 const hand=new T.Group()
 cam.add(hand);hand.visible=false
-const skin='#be7953',knuckle='#cc8860',sleeve='#1c273b'
-function segment(parent,color,a,b,r,r2=r){
- const d=b.clone().sub(a),p=a.clone().lerp(b,.5)
- const part=mesh(new T.CylinderGeometry(r2,r,d.length(),14),color,p.x,p.y,p.z,1,1,1,parent)
- part.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())
+// Swept cross-sections define tapered limbs, knuckles, rolled cuffs and piping.
+function sweep(parent,material,nodes,steps=24,sides=12){
+ const curve=new T.CatmullRomCurve3(nodes.map(a=>new T.Vector3(...a.slice(0,3))),false,'catmullrom',.4)
+ const pts=curve.getPoints(steps),vertices=[],indices=[],uv=[]
+ let right=new T.Vector3(0,0,1)
+ for(let i=0;i<=steps;i++){
+  const t=i/steps,axis=curve.getTangent(t)
+  if(Math.abs(axis.dot(right))>.995)right.set(0,1,0)
+  right.addScaledVector(axis,-axis.dot(right)).normalize()
+  const up=axis.clone().cross(right),f=t*(nodes.length-1),k=Math.min(nodes.length-2,Math.floor(f))
+  const a=nodes[k],b=nodes[k+1],r=a[3]+(b[3]-a[3])*(f-k),h=(a[4]||a[3])+((b[4]||b[3])-(a[4]||a[3]))*(f-k)
+  for(let j=0;j<=sides;j++){
+   const theta=2*Math.PI*j/sides,p=pts[i].clone().addScaledVector(right,r*Math.cos(theta)).addScaledVector(up,h*Math.sin(theta))
+   vertices.push(...p.toArray());uv.push(j/sides,t)
+   if(i&&j){const d=i*(sides+1)+j;indices.push(d-sides-2,d-sides-1,d,d-sides-2,d,d-1)}
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals()
+ return mesh(geo,material,0,0,0,1,1,1,parent)
 }
-segment(hand,sleeve,V(.66,-.6,.42),V(.19,-.114,.025),.183,.125)
-segment(hand,'#374458',V(.246,-.17,.073),V(.174,-.095,.017),.139,.129)
-segment(hand,skin,V(.184,-.1,.023),V(.092,-.04,-.019),.095,.116)
-orb(skin,.094,-.006,-.018,.125,.147,.089,hand)
-for(let n=0;n<4;n++){
- const y=.087-n*.059,r=.033-n*.001
- const row=[V(.079,y,-.055),V(-.074,y-.014,-.059),V(-.097,y-.01,.024),V(-.052,y,.083),V(.023-n*.009,y+.008,.08)]
- row.forEach((p,i)=>{
-  if(i)segment(hand,skin,row[i-1],p,r)
-  orb(i===2?knuckle:skin,p.x,p.y,p.z,r*1.09,r,r,hand)
- })
+const skin=new T.MeshStandardMaterial({color:0xad7256,roughness:.65,bumpMap:wool,bumpScale:.0006})
+const nail=new T.MeshStandardMaterial({color:0xe6a889,roughness:.42})
+const cuff=cloth('#354050'),sleeve=cloth('#202838')
+function sleeveMesh(parent,reach){
+ const r=reach?1.15:1
+ sweep(parent,sleeve,[[.19,-.092,.042,.119],[.27,-.14,.09,.135],[.31,-.16,.115,.128],[.37,-.2,.16,.155],[.46,-.257,.22,.145],[.55,-.31,.31,.169],[.72,-.43,.47,.174],[1.07*r,-.69,.76,.21],[1.45*r,-.96,1.15,.233],[2.2,-1.5,2,.31]],42,18)
+ sweep(parent,cuff,[[.153,-.069,.014,.099],[.157,-.071,.016,.118],[.195,-.093,.045,.126],[.226,-.113,.065,.131],[.235,-.12,.07,.111]],16,22)
+ sweep(parent,skin,[[.24,-.119,.064,.091],[.17,-.08,.018,.098],[.119,-.049,-.01,.086,.102],[.062,0,-.018,.078,.138],[.011,.015,-.022,.059,.125],[-.025,.02,-.032,.024,.091]],22,20)
 }
-orb(skin,.108,.038,.059,.071,.087,.051,hand).rotation.z=-.54
-segment(hand,knuckle,V(.112,.024,.071),V(.028,.116,.099),.052,.038)
-orb(knuckle,.023,.117,.097,.05,.039,.039,hand).rotation.z=.4
-orb('#e4aa8b',.018,.124,.131,.028,.02,.007,hand).rotation.z=.4
+function fingers(parent,card){
+ const digits=[]
+ for(let i=0;i<4;i++){
+  const y=.104-i*.062,r=.033-i*.0017,len=[.158,.176,.166,.127][i]
+  const group=new T.Group();parent.add(group);group.position.set(.022,y,-.052);digits.push(group)
+  const path=card?[[.04,0,.013,r*1.28],[0,0,-.01,r*1.15],[-.076,.007,-.03,r],[-len+.029,.016,-.028,r*.87],[-len,.016,-.025,r*.76],[-len-.015,.016,-.022,.001]]:
+  [[.05,0,0,r*1.33],[0,0,-.017,r*1.16],[-.073,-.008,-.022,r],[-.114,-.012,.014,r*1.01],[-.12,-.006,.078,r*.95],[-.082,.004,.129,r*.91],[-.02-i*.01,.012,.143,r*.77],[-.008-i*.01,.012,.144,.001]]
+  sweep(group,skin,path,28,12)
+  if(!card)orb(nail,-.038-i*.01,.011,.164,.022,.018,.005,group).rotation.y=-.12
+ }
+ const thumb=new T.Group();parent.add(thumb);thumb.position.set(.083,.003,.034)
+ orb(skin,.077,.023,.031,.075,.083,.059,parent)
+ sweep(thumb,skin,[[.026,-.035,-.031,.048],[0,0,.008,.062],[-.033,.047,.048,.049],[-.074,.077,.052,.04],[-.113,.095,.047,.036],[-.139,.106,.044,.026],[-.15,.11,.044,.002]],24,16)
+ orb(nail,-.117,.098,.078,.026,.019,.006,thumb).rotation.z=-.39
+ return amount=>{
+  thumb.rotation.y=.98*(1-amount)
+  digits.forEach((g,j)=>{g.rotation.y=-.53*(1-amount);g.rotation.z=(j-1.5)*.109*(1-amount)})
+ }
+}
+sleeveMesh(hand,false);fingers(hand,false)(1)
+const dealer=new T.Group();scene.add(dealer);dealer.visible=false
+sleeveMesh(dealer,true)
+const squeeze=fingers(dealer,true)
+
 function poseHands(){
  hand.visible=held!==null
  if(!hand.visible)return
@@ -531,11 +726,12 @@ function resize(){
  cam.aspect=innerWidth/innerHeight
  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(1650000/(innerWidth*innerHeight)))*quality)
  renderer.setSize(innerWidth,innerHeight,false)
- if(!flight&&!looked&&held===null){const [a,b,f]=view(mode);cam.position.set(...a);focus.set(...b);cam.fov=f;cam.lookAt(focus)}
+ if(!flight&&!sequence&&chosen<0&&!looked&&held===null){const [a,b,f]=view(mode);cam.position.set(...a);focus.set(...b);cam.fov=f;cam.lookAt(focus)}
  cam.updateProjectionMatrix();dirty=true
 }
 function walk(id,point){
  if(flight||held!==null||sequence)return
+ if(chosen>=0)return cue('return',chosen)
  if(hop){hop=0;cat.position.copy(places[spot]);cat.rotation.z=0;cat.scale.y=1;contact.position.set(cat.position.x+.08,spot?.089:.662,cat.position.z)}
  if(id!=='tv'&&(chosen>=0||loaded>=0))eject()
  looked=false
@@ -578,7 +774,7 @@ function consoleUI(){
  }else if(chosen>=0){
   hint.textContent=projects[chosen].title
   control('Insert cartridge ↓',insert)
-  control('Put back',()=>{eject();ui()})
+  control('Put back',()=>cue('return',chosen))
  }else{
   row.classList.add('shelf')
   hint.textContent='Pick a cartridge'
@@ -655,8 +851,7 @@ function interact(e){
  if(p.z>.65&&p.z<1.65&&p.x>2.29&&p.x<4.33&&p.y>.14)return mode==='sports'?inspect(p.x<3.32?0:1):walk('sports')
  if(mode==='pc'&&p.z<-3&&Math.abs(p.x+3.28)<1.26)return launchGame(p.x<-3.28?'groove':'race')
  if(mode==='wall'&&p.z<-2){
-  if(chosen>=0)return insert()
-  const i=cards.findIndex(c=>Math.abs(p.x-c.origin.x)<.23&&Math.abs(p.y-1.29)<.36)
+   const i=cards.findIndex(c=>Math.abs(p.x-c.origin.x)<.23&&Math.abs(p.y-1.29)<.36)
   if(i>=0)return choose(i)
  }
  if(mode==='tv'&&loaded>=0)return openProject(loaded,projects[loaded].images[shot])
@@ -683,7 +878,7 @@ resize();ui()
 // Batch repeated static shapes. Keep the cat and interactive light separate.
 const groups=new Map()
 for(const o of scene.children){
- if(!o.isMesh||o.material.transparent||o.material.map)continue
+ if(!o.isMesh||o.material.transparent||(o.material.map&&o.material!==furniture))continue
  const key=o.geometry.uuid+o.material.uuid
  if(!groups.has(key))groups.set(key,[])
  groups.get(key).push(o)
@@ -730,11 +925,14 @@ function frame(t){
  catMotion(t)
  const age=t-pet
  if(!dirty&&!sequence&&!flight&&!pickup&&age>1800&&((mode!=='cat'&&mode!=='room')||held!==null||t-rest<100))return
- if(flight){
- const a=flight,dt=t-last
+ if(flight||sequence){
+ const dt=t-last
  slow=dt>32&&dt<180?slow+1:0
  if(slow>6&&quality>.73){quality-=.14;resize();slow=0}
- const u=matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.min(1,Math.max(0,(t-a.t)/1650))
+ }
+ if(flight){
+ const a=flight
+ const u=calmMode()?1:Math.min(1,Math.max(0,(t-a.t)/1650))
  const k=u*u*u*(10+u*(-15+6*u))
  cam.position.lerpVectors(a.from,a.to,k);focus.lerpVectors(a.aim,a.target,k)
  cam.position.z+=Math.sin(k*Math.PI)*.18;cam.position.y+=Math.sin(k*Math.PI)*.07+.018*Math.sin(k*Math.PI*6)*Math.sin(k*Math.PI)
@@ -745,7 +943,8 @@ function frame(t){
  const happy=age<1750?Math.sin(Math.PI*age/1750):0
  head.rotation.z=.035*Math.sin(t*.002)+happy*.31
  head.position.y=.53+.012*Math.sin(t*.003)+happy*.06
- for(const e of eyes)e.scale.y=.063*(1-.9*happy)
+ for(const e of eyes)e.scale.y=1-.93*Math.max(happy,Math.max(0,1-Math.abs(t%4870-2230)/120))
+ for(const f of fibers)f.visible=mode==='cat'||cam.position.distanceTo(cat.position)<3.6
  tail.rotation.y=.32*Math.sin(t*.002);tail.rotation.z=.11+.08*Math.sin(t*.003)+happy*.53
  if(mode==='cat'&&age>1750&&!looked)hint.textContent='Tap the cat to pet'
  renderer.render(scene,cam)
