@@ -24,3 +24,9 @@ dialog{width:min(850px,95vw);background:#14161a;color:white;border:1px solid #ff
 .strip button:first-child{min-width:23%;font-size:clamp(10px,1vw,14px)}.strip button{min-width:0;overflow:hidden}#thumbs button{background-color:#27292d}#thumbs button:hover{border-color:var(--red)}
 @media(max-width:420px){.strip button:first-child{min-width:27%;gap:3px}.strip{gap:4px}}
 @media(min-width:901px) and (min-height:520px) and (max-height:665px){#stop h2{font-size:clamp(46px,6vw,82px)}.intro p,#stop p{display:block;font-size:16px}h1{font-size:15svh}}
+
+.route{position:absolute;left:50%;transform:translateX(-50%);bottom:5vh;display:flex;gap:4px;padding:4px 8px;background:#060910bd;border:1px solid #ffffff30;border-radius:6px}
+.route button{width:40px;height:38px;color:#eee;font:600 12px Inter,sans-serif;border-bottom:2px solid #ffffff48}
+.route button:is(:hover,:focus-visible){background:#ffffff24}
+.route button[aria-current=true]{background:#bc1622;border-color:#ff6168;color:white}
+@media(max-width:1399px),(max-height:690px),(prefers-reduced-motion:reduce){.route{display:none}}

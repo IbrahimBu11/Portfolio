@@ -11,12 +11,32 @@ $('next').onclick=()=>go(progress<.55?0:current+1)
 $('back').onclick=()=>go(progress<.55?7:current-1)
 $('watch').onclick=()=>openProject(0,'video')
 $('feature').onclick=$('details').onclick=()=>openProject(current,covers[current])
+const route=document.createElement('div')
+route.className='route'
+route.setAttribute('role','group')
+route.setAttribute('aria-label','Jump to project')
+const stops=projects.slice(0,8).map((project,i)=>{
+ const button=document.createElement('button')
+ button.title=project.title
+ button.setAttribute('aria-label',project.title)
+ button.textContent='0'+(i+1)
+ button.onclick=()=>go(i)
+ route.append(button)
+ return button
+})
+home.append(route)
+let shown=-2
 function sync(){
- const raw=scrollY/Math.max(1,tour.offsetHeight-home.offsetHeight)*8
+ const raw=Math.max(0,scrollY)/Math.max(1,tour.offsetHeight-home.offsetHeight)*8
  const n=Math.min(7,Math.floor(raw)),part=raw-n
  progress=calm?0:n+smooth(part/.72)
  const start=progress<.5
  current=Math.max(0,Math.round(progress)-1)
+ const selected=start?-1:current
+ if(shown!==selected){
+  shown=selected
+  stops.forEach((button,i)=>button.setAttribute('aria-current',String(i===selected)))
+ }
  const p=projects[current]
  intro.hidden=!start
  intro.style.opacity=1-smooth(progress*2)
@@ -35,7 +55,7 @@ addEventListener('resize',sync)
 sync()
 function buildStreet(T){
  const compact=matchMedia('(max-width: 850px), (pointer: coarse)').matches
- const canvas=$('world'),r=new T.WebGLRenderer({canvas,antialias:!compact,powerPreference:'default'})
+ const canvas=$('world'),r=new T.WebGLRenderer({canvas,antialias:!compact && screen.width*screen.height*devicePixelRatio**2<3000000,powerPreference:'default'})
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.08,54)
  const fog=0x243849
  scene.background=new T.Color(fog)
@@ -44,7 +64,7 @@ function buildStreet(T){
  let seed=145
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  function texture(name){
-  const t=loader.load(window.offline?.[name]||window.offline?.[parseInt(name)]||name,()=>dirty=true)
+  const t=loader.load(window.offline?.[name]||window.offline?.[parseInt(name)]||name,invalidate)
   t.colorSpace=T.SRGBColorSpace
   t.anisotropy=4
   return t
@@ -284,24 +304,35 @@ function buildStreet(T){
  let quality=1,slow=0,fast=0
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
-  r.setPixelRatio(Math.min(devicePixelRatio,compact?1.35:1.5,Math.sqrt((compact?850000:2050000)/(w*h)))*quality);r.setSize(w,h,false);r.getDrawingBufferSize(size)
-  const ratio=Math.min(compact?.28:.38,640/w)*quality
+  r.setPixelRatio(Math.min(devicePixelRatio,compact?1.35:1.5,Math.sqrt((compact?780000:1650000)/(w*h)))*quality);r.setSize(w,h,false);r.getDrawingBufferSize(size)
+  const ratio=Math.min(compact?.28:.38,512/w,360/h)*quality
   mirror.setSize(Math.ceil(w*ratio),Math.ceil(h*ratio))
   cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true
  }
  resize();addEventListener('resize',resize)
- let last=-100,travel=progress
+ let last=-100,travel=progress,active=false,previousMoving=false
  function render(time){
-  requestAnimationFrame(render)
-  if(scrollY>tour.offsetHeight||modal.open||document.hidden){last=-100;return}
-  if(!dirty&&(calm||time-last<(compact?95:65)))return
-  const moving=dirty,elapsed=time-last
-  if(moving&&elapsed>0&&elapsed<100){
-   slow=elapsed>36?slow+1:0;fast=elapsed<21?fast+1:0
-   if(slow>=8&&quality>.7){quality=Math.max(.7,quality-.15);slow=0;resize()}
-   if(fast>=100&&quality<1){quality=Math.min(1,quality+.15);fast=0;resize()}
+  if(scrollY>=tour.offsetHeight||modal.open||document.hidden){
+   active=false
+   previousMoving=false
+   return
   }
-  last=time;dirty=false
+  if(!dirty && (calm||compact||quality<.8||time-last<115)){
+   previousMoving=false
+   if(calm||compact||quality<.8){active=false;return}
+   // Only animate distant fire at low frequency while the camera rests.
+   active=false
+   clearTimeout(idle)
+   idle=setTimeout(wake,120)
+   return
+  }
+  const moving=dirty,elapsed=time-last
+  if(previousMoving&&moving&&elapsed>0&&elapsed<500){
+   slow=elapsed>28?slow+1:0;fast=elapsed<21?fast+1:0
+   if(slow>=8&&quality>.7){quality=Math.max(.7,quality-.15);slow=0;resize()}
+   if(fast>=150&&quality<1){quality=Math.min(1,quality+.15);fast=0;resize()}
+  }
+  previousMoving=moving;last=time;dirty=false
   travel+=Math.abs(progress-travel)>1?progress-travel:.27*(progress-travel)
   if(Math.abs(progress-travel)>.003)dirty=true;else travel=progress
   const small=canvas.clientWidth<=900,far=small?Math.max(8,6.9/cam.aspect):Math.max(7.35,11.4/cam.aspect)
@@ -333,8 +364,18 @@ function buildStreet(T){
   r.setRenderTarget(null)
   }
   r.render(scene,cam)
+  requestAnimationFrame(render)
  }
- render(0)
+ let idle
+ function wake(){
+  clearTimeout(idle)
+  if(!active){active=true;requestAnimationFrame(render)}
+ }
+ function invalidate(){dirty=true;wake()}
+ for(const event of ['scroll','resize','pageshow'])addEventListener(event,wake,{passive:true})
+ document.addEventListener('visibilitychange',invalidate)
+ modal.addEventListener('close',invalidate)
+ wake()
  return true
 }
 document.fonts.ready.then(()=>{
